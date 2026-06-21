@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriTrace Meknès - Cold Storage Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            brand: {
+                                slate: '#0f172a',
+                                blue: '#1e3a8a',
+                                emerald: '#059669',
+                                emeraldLight: '#10b981',
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            console.error("Tailwind CSS CDN failed to load!");
+        }
+    </script>
+    <!-- Google Fonts: Outfit & Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Cairo', sans-serif;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Outfit', 'Cairo', sans-serif;
+        }
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 4s linear infinite;
+        }
+        .toast-enter {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-100%) translateX(50%); opacity: 0; }
+            to { transform: translateY(0) translateX(50%); opacity: 1; }
+        }
+    </style>
+    <!-- React & ReactDOM with multiple CDN fallbacks + local node_modules fallback -->
+    <!-- Load React -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+    <script>
+        if (!window.React) {
+            console.warn("React failed to load from CDNJS. Trying jsDelivr...");
+            document.write('<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.development.js" crossorigin="anonymous"><\/script>');
+        }
+    </script>
+    <script>
+        if (!window.React) {
+            console.warn("React failed to load from jsDelivr. Trying unpkg...");
+            document.write('<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"><\/script>');
+        }
+    </script>
+    <script>
+        if (!window.React) {
+            console.warn("React failed to load from CDNs. Falling back to local node_modules...");
+            document.write('<script src="./node_modules/react/umd/react.development.js"><\/script>');
+        }
+    </script>
+
+    <!-- Load ReactDOM -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+    <script>
+        if (!window.ReactDOM) {
+            console.warn("ReactDOM failed to load from CDNJS. Trying jsDelivr...");
+            document.write('<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"><\/script>');
+        }
+    </script>
+    <script>
+        if (!window.ReactDOM) {
+            console.warn("ReactDOM failed to load from jsDelivr. Trying unpkg...");
+            document.write('<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"><\/script>');
+        }
+    </script>
+    <script>
+        if (!window.ReactDOM) {
+            console.warn("ReactDOM failed to load from CDNs. Falling back to local node_modules...");
+            document.write('<script src="./node_modules/react-dom/umd/react-dom.development.js"><\/script>');
+        }
+    </script>
+
+    <!-- Load Babel Standalone -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js" crossorigin="anonymous"></script>
+    <script>
+        if (!window.Babel) {
+            console.warn("Babel failed to load from CDNJS. Trying jsDelivr...");
+            document.write('<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js" crossorigin="anonymous"><\/script>');
+        }
+    </script>
+    <script>
+        if (!window.Babel) {
+            console.warn("Babel failed to load from jsDelivr. Trying unpkg...");
+            document.write('<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js" crossorigin="anonymous"><\/script>');
+        }
+    </script>
+    <script>
+        if (!window.Babel) {
+            console.warn("Babel failed to load from CDNs. Falling back to local node_modules...");
+            document.write('<script src="./node_modules/@babel/standalone/babel.min.js"><\/script>');
+        }
+    </script>
+</head>
+<body class="h-full text-slate-800 antialiased overflow-hidden">
+    <div id="root" class="h-full"></div>
+
+    <script type="text/babel">
+        // SVG Icon Components for absolute reliability without external font dependencies
+        const DashboardIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+        );
+        const FridgeIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="8" height="18" x="8" y="3" rx="2"/><path d="M12 9v1"/><path d="M12 14v2"/><path d="M8 12h8"/></svg>
+        );
+        const AlertIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        );
+        const CommandIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        );
+        const SettingsIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        );
+        const WarehouseIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 0-1.69.9L9.6 9.3a2 2 0 0 1-1.69.9H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16Z"/><path d="M2 10V6a2 2 0 0 1 2-2h11.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.69.9H22"/></svg>
+        );
+        const DropdownIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        );
+        const SignalIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 20V4"/></svg>
+        );
+        const AlertBadgeIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        );
+
+        // KPI Icons
+        const ThermometerIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+        );
+        const DropletIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-4.3-7-13-7-13s-7 8.7-7 13a7 7 0 0 0 7 7z"/></svg>
+        );
+        const AtomIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M3 12a9 9 0 0 1 15-6.7L5.3 18.7A9 9 0 0 1 3 12zm18 0a9 9 0 0 1-15 6.7L18.7 5.3A9 9 0 0 1 21 12z"/></svg>
+        );
+        const ShieldCheckIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 11 2 2 4-4"/></svg>
+        );
+        const ShieldAlertIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        );
+        const SparklesIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        );
+
+        // Remote Control Icons
+        const FanIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4a3 3 0 0 0 3 3h4"/><path d="M22 12h-4a3 3 0 0 0-3 3v4"/><path d="M12 22v-4a3 3 0 0 0-3-3H5"/><path d="M2 12h4a3 3 0 0 0 3-3V5"/></svg>
+        );
+        const BoxIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        );
+        const PlusIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        );
+
+        // Comprehensive Multilingual Translation Dictionary
+        const translations = {
+            ar: {
+                dir: 'rtl',
+                appName: 'أجري تريس',
+                appSubName: 'مكناس',
+                dashboard: 'لوحة التحكم',
+                frigos: 'إدارة الثلاجات',
+                alertes: 'التنبيهات',
+                commandes: 'التحكم والضبط',
+                settings: 'الإعدادات',
+                warehouseSelector: 'اختر المستودع',
+                iotConnected: 'شبكة IoT متصلة',
+                userRole: 'مدير المستودع',
+                lastUpdated: 'آخر تحديث',
+                liveStream: 'بث حي IoT',
+                demoSubtitle: 'نموذج تجريبي تفاعلي - بيانات توضيحية لـ AgriTrace مكناس.',
+                simTemp: 'حرارة محاكية',
+                simHum: 'رطوبة محاكية',
+                simEth: 'إيثيلين محاكي',
+                tempCardTitle: 'درجة الحرارة الحالية',
+                tempLimit: 'الحد الأقصى للإنذار: ',
+                humCardTitle: 'الرطوبة النسبية',
+                humLimit: 'النطاق المثالي: 80% - 90%',
+                ethCardTitle: 'مستوى الإيثيلين',
+                ethLimit: 'الحد الحرج: > 0.18 جزء في المليون',
+                aiTitle: 'تحليل الذكاء الاصطناعي التنبؤي (AgriTrace IA)',
+                aiSubtitle: 'خوارزمية AgriTrace IA لمراقبة النضج والوقاية',
+                aiActive: 'تشخيص نشط',
+                riskHighTitle: 'مستوى الخطر : مرتفع',
+                riskHighMsg: 'تنبيه: تم اكتشاف خطر نضج متسارع! إعطاء الأولوية لتسويق هذه الدفعة!',
+                riskOptimalTitle: 'مستوى الخطر : مثالي',
+                riskOptimalMsg: 'ظروف حفظ مثالية. لا توجد أي عيوب.',
+                degradationScore: 'الدرجة الإجمالية للتدهور البيولوجي',
+                preservation: '0% (حفظ تام)',
+                midCycle: '50% (منتصف الدورة)',
+                loss: '100% (تلف / خسارة)',
+                tabTitle: 'محتوى التبويب : ',
+                tabDesc: 'هذه المنطقة مخصصة حاليًا. ستستضيف المكونات التفصيلية والواجهات المحددة للتبويب المختار في الخطوة التالية للتطوير.',
+                stateIotSim: 'الحالة الحالية لمحاكي IoT :',
+                
+                // Commandes tab translations
+                controlPanelTitle: 'لوحة التحكم والضبط عن بعد',
+                controlPanelDesc: 'أرسل أوامر فورية وأعد ضبط المعايير البيولوجية للثلاجة المحددة.',
+                ventilationTitle: 'التحكم في التهوية القسرية',
+                ventilationDesc: 'تفعيل التبريد السريع لخفض الحرارة وإخراج غاز الإيثيلين فورياً.',
+                btnForceVentilation: 'تفعيل التهوية القسرية',
+                btnStopVentilation: 'إيقاف التهوية القسرية',
+                ventStatusActive: 'التهوية القسرية نشطة (مدفوعة من المستخدم)',
+                ventStatusInactive: 'التهوية القسرية غير نشطة (الوضع التلقائي)',
+                
+                targetTempLabel: 'ضبط درجة الحرارة المستهدفة:',
+                targetHumLabel: 'ضبط الرطوبة المستهدفة:',
+                stockLevelLabel: 'تعديل مستوى المخزون الحالي:',
+                stockUnit: 'طن',
+                
+                createPointTitle: 'إنشاء نقطة مراقبة / مستودع جديد',
+                createPointDesc: 'أضف مستودعًا أو ثلاجة جديدة إلى شبكة AgriTrace الموحدة.',
+                fieldNameLabel: 'اسم المستودع / الدبليو:',
+                fieldLocationLabel: 'الموقع الجغرافي:',
+                fieldSectorLabel: 'نوع القطاع / ظروف الحفظ:',
+                fieldMaxTempLabel: 'درجة الحرارة الحرجة للإنذار (°C):',
+                
+                placeholderName: 'مثال: مستودع بوفكران، ثلاجة مكناس الغربية',
+                placeholderLocation: 'مثال: مكناس الشمالية، المنطقة الصناعية',
+                
+                fruitsVegSector: 'الفواكه والخضروات (صناعات غذائية)',
+                dairyMeatSector: 'منتجات الألبان واللحوم (صناعي)',
+                pharmaSectorOption: 'الأدوية واللقاحات (طبي)',
+                
+                btnSave: 'تسجيل وإنشاء المستودع',
+                successToastMsg: 'تم تسجيل المستودع الجديد بنجاح في النظام!',
+                
+                // Gestion des frigos translations
+                fridgeListTitle: 'مراقبة قطاعات التخزين المتنوعة',
+                fridgeListDesc: 'نظرة عامة على مستودعات التبريد النشطة عبر مختلف القطاعات الصناعية بمكناس لبيان مرونة المشروع.',
+                colFridge: 'الثلاجة / القطاع',
+                colProducts: 'المنتجات المخزنة',
+                colLocation: 'الموقع الجغرافي',
+                colStatus: 'حالة الاتصال',
+                colRisk: 'الخطر التنبؤي (IA)',
+                online: 'متصل / نشط',
+                agroSector: 'ثلاجة الصناعات الغذائية',
+                agroProducts: 'Fruits & Légumes (الفواكه والخضروات)',
+                indSector: 'الثلاجة الصناعية',
+                indProducts: 'اللحوم والألبان الطازجة',
+                pharmaSector: 'الثلاجة الطبية',
+                pharmaProducts: 'الأدوية واللقاحات الحيوية'
+            },
+            fr: {
+                dir: 'ltr',
+                appName: 'AgriTrace',
+                appSubName: 'Meknès',
+                dashboard: 'Dashboard',
+                frigos: 'Gestion des Frigos',
+                alertes: 'Alertes',
+                commandes: 'Commandes',
+                settings: 'Paramètres',
+                warehouseSelector: 'Dépôt sélectionné',
+                iotConnected: 'Réseau IoT Connecté',
+                userRole: "Directeur d'Entrepôt",
+                lastUpdated: 'Dernière variation',
+                liveStream: 'Flux IoT en direct',
+                demoSubtitle: 'Prototype interactif - Données de démonstration d\'AgriTrace Meknès.',
+                simTemp: 'Sim. Température',
+                simHum: 'Sim. Humidité',
+                simEth: 'Sim. Éthylène',
+                tempCardTitle: 'Température Actuelle',
+                tempLimit: 'Seuil critique: ',
+                humCardTitle: 'Humidité Relative',
+                humLimit: 'Plage idéale: 80% - 90%',
+                ethCardTitle: 'Taux d\'Éthylène',
+                ethLimit: 'Seuil critique: > 0.18 ppm',
+                aiTitle: 'Analyse Prédictive IA (AgriTrace IA)',
+                aiSubtitle: 'Algorithme AgriTrace IA de surveillance et détection de maturation',
+                aiActive: 'Diagnostic Actif',
+                riskHighTitle: 'Niveau de Risque : ÉLEVÉ',
+                riskHighMsg: 'Alerte : Risque de maturation accélérée détecté ! Prioriser la commercialisation de ce lot !',
+                riskOptimalTitle: 'Niveau de Risque : OPTIMAL',
+                riskOptimalMsg: 'Conditions idéales. Conditions de conservation optimales.',
+                degradationScore: 'Score global de dégradation biologique',
+                preservation: '0% (Préservation Initiale)',
+                midCycle: '50% (Milieu de cycle)',
+                loss: '100% (Altération / Perte)',
+                tabTitle: 'Contenu de l\'onglet : ',
+                tabDesc: 'Cette zone est actuellement réservée. Elle accueillera les composants détaillés et les interfaces spécifiques à l\'onglet sélectionné au prochain prompt de développement.',
+                stateIotSim: 'État actuel du Simulateur IoT :',
+                
+                // Commandes tab translations
+                controlPanelTitle: 'Panneau de Contrôle et Actionneurs',
+                controlPanelDesc: 'Ajustez manuellement les conditions physiques et observez l\'impact sur le diagnostic de l\'IA.',
+                ventilationTitle: 'Contrôle de la Ventilation Forcée',
+                ventilationDesc: 'Active un mode de refroidissement rapide pour évacuer l\'éthylène et la chaleur.',
+                btnForceVentilation: 'Forcer la ventilation',
+                btnStopVentilation: 'Désactiver le forçage',
+                ventStatusActive: 'Ventilation forcée activée par l\'utilisateur',
+                ventStatusInactive: 'Ventilation forcée inactive (Mode auto)',
+                
+                targetTempLabel: 'Ajuster la Température Cible :',
+                targetHumLabel: 'Ajuster l\'Humidité Cible :',
+                stockLevelLabel: 'Niveau de Stock actuel :',
+                stockUnit: 't',
+                
+                createPointTitle: 'Créer un Nouveau Point de Contrôle',
+                createPointDesc: 'Ajoutez un nouvel entrepôt ou frigo à la plateforme AgriTrace.',
+                fieldNameLabel: 'Nom du nouveau dépôt :',
+                fieldLocationLabel: 'Emplacement / Lieu :',
+                fieldSectorLabel: 'Type de Secteur / Condition :',
+                fieldMaxTempLabel: 'Température Maximale Critique (°C) :',
+                
+                placeholderName: 'Ex: Dépôt Boufkrane, Frigo Meknès Centre',
+                placeholderLocation: 'Ex: Meknès Nord, Zone Industrielle',
+                
+                fruitsVegSector: 'Fruits & Légumes (Agroalimentaire)',
+                dairyMeatSector: 'Produits Laitiers / Viandes (Industriel)',
+                pharmaSectorOption: 'Médicaments & Vaccins (Pharmaceutique)',
+                
+                btnSave: 'Créer & Enregistrer',
+                successToastMsg: 'Nouveau dépôt enregistré avec succès !',
+                
+                // Gestion des frigos translations
+                fridgeListTitle: 'Surveillance des Secteurs Stockés',
+                fridgeListDesc: 'Liste des frigos connectés dans différents secteurs clés de la région de Meknès (Démonstration HECI).',
+                colFridge: 'Frigo / Secteur',
+                colProducts: 'Produits Stockés',
+                colLocation: 'Emplacement',
+                colStatus: 'Statut',
+                colRisk: 'Risque IA',
+                online: 'En ligne',
+                agroSector: 'Frigo Agroalimentaire',
+                agroProducts: 'Fruits & Légumes',
+                indSector: 'Frigo Industriel',
+                indProducts: 'Produits Laitiers / Viandes',
+                pharmaSector: 'Frigo Pharmaceutique',
+                pharmaProducts: 'Médicaments & Vaccins'
+            },
+            en: {
+                dir: 'ltr',
+                appName: 'AgriTrace',
+                appSubName: 'Meknes',
+                dashboard: 'Dashboard',
+                frigos: 'Cold Storage',
+                alertes: 'Alerts',
+                commandes: 'Orders',
+                settings: 'Settings',
+                warehouseSelector: 'Select Warehouse',
+                iotConnected: 'IoT Network Connected',
+                userRole: 'Warehouse Director',
+                lastUpdated: 'Last update',
+                liveStream: 'IoT Live Stream',
+                demoSubtitle: 'Interactive prototype - Demo data for AgriTrace Meknès.',
+                simTemp: 'Sim. Temperature',
+                simHum: 'Sim. Humidity',
+                simEth: 'Sim. Ethylene',
+                tempCardTitle: 'Current Temperature',
+                tempLimit: 'Critical threshold: ',
+                humCardTitle: 'Relative Humidity',
+                humLimit: 'Optimal range: 80% - 90%',
+                ethCardTitle: 'Ethylene Level',
+                ethLimit: 'Critical threshold: > 0.18 ppm',
+                aiTitle: 'Predictive AI Analysis (AgriTrace IA)',
+                aiSubtitle: 'AgriTrace AI ripening surveillance & prevention algorithm',
+                aiActive: 'Active Diagnosis',
+                riskHighTitle: 'Risk Level: HIGH',
+                riskHighMsg: 'Alert: Accelerated ripening risk detected! Prioritize commercializing this batch!',
+                riskOptimalTitle: 'Risk Level: OPTIMAL',
+                riskOptimalMsg: 'Ideal conditions. Optimal conservation environment.',
+                degradationScore: 'Global biological degradation score',
+                preservation: '0% (Initial Preservation)',
+                midCycle: '50% (Mid-cycle)',
+                loss: '100% (Degradation / Loss)',
+                tabTitle: 'Content of tab: ',
+                tabDesc: 'This area is currently reserved. It will host the detailed components and specific interfaces for the selected tab in the next development step.',
+                stateIotSim: 'Current IoT Simulator State:',
+                
+                // Commandes tab translations
+                controlPanelTitle: 'Command & Control Panel',
+                controlPanelDesc: 'Manually adjust the environmental conditions and watch the AI react to the changes.',
+                ventilationTitle: 'Forced Ventilation Control',
+                ventilationDesc: 'Trigger rapid cooling mode to quickly exhaust heat and gases.',
+                btnForceVentilation: 'Force Ventilation',
+                btnStopVentilation: 'Stop Ventilation',
+                ventStatusActive: 'Forced ventilation activated by user',
+                ventStatusInactive: 'Forced ventilation inactive (Auto mode)',
+                
+                targetTempLabel: 'Adjust Target Temperature:',
+                targetHumLabel: 'Adjust Target Humidity:',
+                stockLevelLabel: 'Current Stock Level:',
+                stockUnit: 't',
+                
+                createPointTitle: 'Create New Control Point',
+                createPointDesc: 'Add a new warehouse or cooling unit to the AgriTrace network.',
+                fieldNameLabel: 'Warehouse Name:',
+                fieldLocationLabel: 'Location / Area:',
+                fieldSectorLabel: 'Sector Type / Condition:',
+                fieldMaxTempLabel: 'Critical Max Temp Alert (°C):',
+                
+                placeholderName: 'e.g. Boufkrane Depot, Meknes Central Fridge',
+                placeholderLocation: 'e.g. Meknes North, Industrial Zone',
+                
+                fruitsVegSector: 'Fruits & Vegetables (Agro-industrial)',
+                dairyMeatSector: 'Dairy & Meat Products (Industrial)',
+                pharmaSectorOption: 'Medicines & Vaccines (Pharmaceutical)',
+                
+                btnSave: 'Create & Save',
+                successToastMsg: 'New warehouse registered successfully!',
+                
+                // Cold Storage tab translations
+                fridgeListTitle: 'Sectored Cold Storage Surveillance',
+                fridgeListDesc: 'Overview of connected cooling facilities across HECI sectors in Meknes.',
+                colFridge: 'Fridge / Sector',
+                colProducts: 'Stored Products',
+                colLocation: 'Location',
+                colStatus: 'Status',
+                colRisk: 'AI Risk',
+                online: 'Online',
+                agroSector: 'Agro-industrial Fridge',
+                agroProducts: 'Fruits & Vegetables',
+                indSector: 'Industrial Fridge',
+                indProducts: 'Dairy & Meat Products',
+                pharmaSector: 'Pharmaceutical Fridge',
+                pharmaProducts: 'Medicines & Vaccines'
+            }
+        };
+
+        function App() {
+            // Language state - AR (RTL) by default
+            const [currentLang, setCurrentLang] = React.useState('ar');
+            const [isLangDropdownOpen, setIsLangDropdownOpen] = React.useState(false);
+            
+            // Get active translations
+            const t = translations[currentLang];
+            const isRtl = t.dir === 'rtl';
+
+            // State for active sidebar tab
+            const [activeTab, setActiveTab] = React.useState('Dashboard');
+            const [isWarehouseDropdownOpen, setIsWarehouseDropdownOpen] = React.useState(false);
+            
+            // Remote control & simulator target states (Commandes tab)
+            const [isVentilationActive, setIsVentilationActive] = React.useState(false);
+            const [targetTemperature, setTargetTemperature] = React.useState(2.3);
+            const [targetHumidity, setTargetHumidity] = React.useState(86.4);
+            const [stockLevel, setStockLevel] = React.useState(320); // tonnes
+
+            // New Warehouse / Depot form states
+            const [newDepotName, setNewDepotName] = React.useState('');
+            const [newDepotLocation, setNewDepotLocation] = React.useState('');
+            const [newDepotSector, setNewDepotSector] = React.useState('Fruits & Légumes');
+            const [newDepotMaxTemp, setNewDepotMaxTemp] = React.useState(2.8);
+            
+            // Success Toast Notification States
+            const [showSuccessToast, setShowSuccessToast] = React.useState(false);
+            const [toastMessage, setToastMessage] = React.useState('');
+            
+            // Dynamic warehouses state array
+            const initialWarehouses = [
+                { 
+                    id: 'agropolis',
+                    nameAr: 'مستودع أجروبوليس مكناس', 
+                    nameFr: 'Dépôt Agropolis Meknès', 
+                    nameEn: 'Agropolis Meknes Depot',
+                    locationAr: 'مكناس - أجروبوليس',
+                    locationFr: 'Meknès - Agropolis',
+                    locationEn: 'Meknes - Agropolis',
+                    sectorAr: 'ثلاجة الصناعات الغذائية',
+                    sectorFr: 'Frigo Agroalimentaire',
+                    sectorEn: 'Agro-industrial Fridge',
+                    productsAr: 'الفواكه والخضروات',
+                    productsFr: 'Fruits & Légumes',
+                    productsEn: 'Fruits & Vegetables',
+                    status: 'online',
+                    maxTemp: 2.8,
+                    isCustom: false
+                },
+                { 
+                    id: 'saiss',
+                    nameAr: 'مستودع سايس', 
+                    nameFr: 'Dépôt Saïss', 
+                    nameEn: 'Saiss Depot',
+                    locationAr: 'مكناس - سايس',
+                    locationFr: 'Meknès - Saïss',
+                    locationEn: 'Meknes - Saiss',
+                    sectorAr: 'الثلاجة الصناعية',
+                    sectorFr: 'Frigo Industriel',
+                    sectorEn: 'Industrial Fridge',
+                    productsAr: 'اللحوم والألبان الطازجة',
+                    productsFr: 'Produits Laitiers / Viandes',
+                    productsEn: 'Dairy & Meat Products',
+                    status: 'online',
+                    maxTemp: 3.0,
+                    isCustom: false
+                },
+                { 
+                    id: 'chu',
+                    nameAr: 'المركز الاستشفائي الجامعي', 
+                    nameFr: 'CHU de la région', 
+                    nameEn: 'Regional University Hospital',
+                    locationAr: 'مكناس - وسط المدينة',
+                    locationFr: 'Meknès - Centre-ville',
+                    locationEn: 'Meknes - Downtown',
+                    sectorAr: 'الثلاجة الطبية',
+                    sectorFr: 'Frigo Pharmaceutique',
+                    sectorEn: 'Pharmaceutical Fridge',
+                    productsAr: 'الأدوية واللقاحات الحيوية',
+                    productsFr: 'Médicaments & Vaccins',
+                    productsEn: 'Medicines & Vaccines',
+                    status: 'online',
+                    maxTemp: 5.0,
+                    isCustom: false
+                }
+            ];
+
+            const [warehousesList, setWarehousesList] = React.useState(initialWarehouses);
+            const [selectedWarehouseId, setSelectedWarehouseId] = React.useState('agropolis');
+
+            // Find current active warehouse object
+            const activeWarehouseObj = warehousesList.find(w => w.id === selectedWarehouseId) || warehousesList[0];
+            const selectedWarehouseName = activeWarehouseObj['name' + currentLang.charAt(0).toUpperCase() + currentLang.slice(1)];
+            
+            // State for IoT live data simulation
+            const [iotData, setIotData] = React.useState({
+                temperature: 2.3,
+                humidity: 86.4,
+                ethylene: 0.12,
+                lastUpdated: new Date()
+            });
+
+            // Simulated sensor update loop centered around target parameters
+            React.useEffect(() => {
+                const interval = setInterval(() => {
+                    setIotData(prev => {
+                        // If ventilation is active, pull temperature and ethylene down
+                        const coolingForce = isVentilationActive ? -0.3 : 0;
+                        const tempChange = (Math.random() - 0.5) * 0.1 + coolingForce;
+                        const humChange = (Math.random() - 0.5) * 0.3;
+                        const ethChange = (Math.random() - 0.5) * 0.015 + (isVentilationActive ? -0.015 : 0);
+
+                        const currentTargetTemp = isVentilationActive ? Math.max(1.0, targetTemperature - 1.2) : targetTemperature;
+                        const currentTargetHum = targetHumidity;
+
+                        const newTemp = Math.min(Math.max(currentTargetTemp + tempChange, -5.0), 15.0);
+                        const newHum = Math.min(Math.max(currentTargetHum + humChange, 50.0), 100.0);
+                        const newEth = Math.min(Math.max(prev.ethylene + ethChange, 0.03), 0.25);
+
+                        return {
+                            temperature: parseFloat(newTemp.toFixed(1)),
+                            humidity: parseFloat(newHum.toFixed(1)),
+                            ethylene: parseFloat(newEth.toFixed(2)),
+                            lastUpdated: new Date()
+                        };
+                    });
+                }, 3000);
+
+                return () => clearInterval(interval);
+            }, [targetTemperature, targetHumidity, isVentilationActive]);
+
+            // Sync targets when selected warehouse changes (to keep values realistic for specific sectors)
+            React.useEffect(() => {
+                if (activeWarehouseObj.id === 'chu') {
+                    setTargetTemperature(4.0);
+                    setTargetHumidity(60.0);
+                } else if (activeWarehouseObj.id === 'saiss') {
+                    setTargetTemperature(1.8);
+                    setTargetHumidity(82.0);
+                } else if (activeWarehouseObj.id.startsWith('custom_')) {
+                    // Custom settings based on max Temp threshold
+                    setTargetTemperature(Math.max(1.0, activeWarehouseObj.maxTemp - 0.5));
+                } else {
+                    setTargetTemperature(2.3);
+                    setTargetHumidity(86.4);
+                }
+            }, [selectedWarehouseId]);
+
+            // Language config
+            const languagesList = [
+                { id: 'ar', label: 'العربية' },
+                { id: 'fr', label: 'Français' },
+                { id: 'en', label: 'English' }
+            ];
+
+            // AI Risk Evaluation Logic - bound dynamically by current active warehouse maximum threshold limit!
+            const isHighRisk = iotData.temperature > activeWarehouseObj.maxTemp || iotData.ethylene > 0.18;
+
+            // Calculate progress percentage for risk gauge
+            const tempScore = Math.max(0, Math.min(100, ((iotData.temperature - (-5.0)) / (activeWarehouseObj.maxTemp - (-5.0) || 1)) * 100));
+            const ethScore = Math.max(0, Math.min(100, ((iotData.ethylene - 0.05) / 0.20) * 100));
+            const rawRiskScore = Math.round((tempScore + ethScore) / 2);
+            const riskScore = isHighRisk ? Math.max(72, rawRiskScore) : Math.min(65, rawRiskScore);
+
+            // Dynamic Navigation Tab Items definition
+            const navItems = [
+                { id: 'Dashboard', label: t.dashboard, icon: <DashboardIcon /> },
+                { id: 'Gestion des Frigos', label: t.frigos, icon: <FridgeIcon /> },
+                { id: 'Commandes', label: t.commandes, icon: <CommandIcon /> },
+                { id: 'Alertes', label: t.alertes, icon: <AlertIcon />, badge: isHighRisk ? '!' : undefined },
+                { id: 'Paramètres', label: t.settings, icon: <SettingsIcon /> }
+            ];
+
+            // Handle creation of new depot/warehouse
+            const handleCreateWarehouse = (e) => {
+                e.preventDefault();
+                if (!newDepotName.trim() || !newDepotLocation.trim()) return;
+                
+                const newId = 'custom_' + Date.now();
+                const newDepot = {
+                    id: newId,
+                    nameAr: newDepotName + ' (مستودع مضاف)',
+                    nameFr: newDepotName + ' (Dépôt ajouté)',
+                    nameEn: newDepotName + ' (Custom Depot)',
+                    locationAr: newDepotLocation,
+                    locationFr: newDepotLocation,
+                    locationEn: newDepotLocation,
+                    // Sector mapping
+                    sectorAr: newDepotSector === 'Fruits & Légumes' ? 'ثلاجة الصناعات الغذائية' : newDepotSector === 'Produits Laitiers' ? 'الثلاجة الصناعية' : 'الثلاجة الطبية',
+                    sectorFr: newDepotSector === 'Fruits & Légumes' ? 'Frigo Agroalimentaire' : newDepotSector === 'Produits Laitiers' ? 'Frigo Industriel' : 'Frigo Pharmaceutique',
+                    sectorEn: newDepotSector === 'Fruits & Légumes' ? 'Agro-industrial Fridge' : newDepotSector === 'Produits Laitiers' ? 'Industrial Fridge' : 'Pharmaceutical Fridge',
+                    // Stored items mapping
+                    productsAr: newDepotSector === 'Fruits & Légumes' ? 'الفواكه والخضروات' : newDepotSector === 'Produits Laitiers' ? 'اللحوم والألبان الطازجة' : 'الأدوية واللقاحات الحيوية',
+                    productsFr: newDepotSector === 'Fruits & Légumes' ? 'Fruits & Légumes' : newDepotSector === 'Produits Laitiers' ? 'Produits Laitiers / Viandes' : 'Médicaments & Vaccins',
+                    productsEn: newDepotSector === 'Fruits & Légumes' ? 'Fruits & Vegetables' : newDepotSector === 'Produits Laitiers' ? 'Dairy & Meat Products' : 'Medicines & Vaccines',
+                    status: 'online',
+                    maxTemp: parseFloat(newDepotMaxTemp),
+                    isCustom: true
+                };
+                
+                setWarehousesList(prev => [...prev, newDepot]);
+                setSelectedWarehouseId(newId);
+                
+                // Clear inputs
+                setNewDepotName('');
+                setNewDepotLocation('');
+                
+                // Show success toast
+                setToastMessage(t.successToastMsg);
+                setShowSuccessToast(true);
+                setTimeout(() => setShowSuccessToast(false), 4000);
+            };
+
+            return (
+                <div className="flex h-screen bg-slate-900 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+                    
+                    {/* Floating Success Toast Alert */}
+                    {showSuccessToast && (
+                        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white px-6 py-3.5 rounded-2xl shadow-2xl border border-emerald-500 flex items-center gap-3 toast-enter font-medium text-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span>{toastMessage}</span>
+                        </div>
+                    )}
+
+                    {/* Fixed Sidebar */}
+                    <aside className="w-72 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-300 flex flex-col border-e border-slate-800 z-30">
+                        {/* Sidebar Header / Brand */}
+                        <div className="h-20 flex items-center px-6 border-b border-slate-800/80 gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 3.5 2 7.5A7 7 0 0 1 11 20Z"/><path d="M9 22a1 1 0 0 1-1-1v-2.5a1 1 0 0 1 1-1h1.5a1 1 0 0 1 1 1V21a1 1 0 0 1-1 1Z"/></svg>
+                            </div>
+                            <div className="text-start">
+                                <span className="text-xl font-bold font-display tracking-tight text-white block">{t.appName}</span>
+                                <span className="text-xs font-semibold text-emerald-400 tracking-wider uppercase -mt-1 block">{t.appSubName}</span>
+                            </div>
+                        </div>
+
+                        {/* Navigation List */}
+                        <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+                            {navItems.map((item) => {
+                                const isActive = activeTab === item.id;
+                                return (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => setActiveTab(item.id)}
+                                        className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl text-sm font-medium transition-all duration-200 group border-s-4 ${
+                                            isActive
+                                                ? 'bg-gradient-to-r from-emerald-500/10 to-emerald-600/5 text-emerald-400 border-emerald-500 ps-3.5 shadow-md shadow-emerald-950/20'
+                                                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border-transparent'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <span className={`transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-emerald-400' : 'text-slate-400 group-hover:text-slate-300'}`}>
+                                                {item.icon}
+                                            </span>
+                                            <span>{item.label}</span>
+                                        </div>
+                                        {item.badge && (
+                                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                                                isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/15 text-rose-400'
+                                            }`}>
+                                                {item.badge}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </nav>
+
+                        {/* Sidebar Footer */}
+                        <div className="p-4 border-t border-slate-800/80 bg-slate-950/40">
+                            {/* Live status telemetry widget */}
+                            <div className="p-3 bg-slate-900/80 border border-slate-800/60 rounded-xl flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="relative flex h-2 w-2 flex-shrink-0">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                    </div>
+                                    <div className="text-start min-w-0">
+                                        <span className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider block truncate">{t.liveStream}</span>
+                                        <span className="text-[9px] text-slate-500 block truncate">{iotData.lastUpdated.toLocaleTimeString()}</span>
+                                    </div>
+                                </div>
+                                <div className="text-end flex-shrink-0">
+                                    <span className="text-xs font-bold text-slate-300 font-display block">{iotData.temperature}°C</span>
+                                    <span className="text-[9px] text-slate-500 block">{iotData.humidity}% HR</span>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+
+                    {/* Main Area */}
+                    <div className="flex-1 flex flex-col min-w-0 bg-gray-50 overflow-hidden">
+                        {/* Top Navbar */}
+                        <header className="h-20 bg-white border-b border-slate-200/80 flex items-center justify-between px-8 z-20 shadow-sm">
+                            {/* Warehouse Selector */}
+                            <div className="relative">
+                                <button
+                                    onClick={() => setIsWarehouseDropdownOpen(!isWarehouseDropdownOpen)}
+                                    className="flex items-center gap-2.5 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-700 hover:text-slate-900 transition-all duration-200 text-sm font-semibold shadow-sm"
+                                >
+                                    <span className="text-slate-400"><WarehouseIcon /></span>
+                                    <span>{selectedWarehouseName}</span>
+                                    <span className="text-slate-400 transition-transform duration-200"><DropdownIcon /></span>
+                                </button>
+
+                                {/* Dropdown Menu */}
+                                {isWarehouseDropdownOpen && (
+                                    <>
+                                        <div className="fixed inset-0 z-10" onClick={() => setIsWarehouseDropdownOpen(false)}></div>
+                                        <div className="absolute start-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-20 overflow-hidden py-1.5 transform origin-top-left transition-all">
+                                            {warehousesList.map((wh) => {
+                                                const localizedWHName = wh['name' + currentLang.charAt(0).toUpperCase() + currentLang.slice(1)];
+                                                return (
+                                                    <button
+                                                        key={wh.id}
+                                                        onClick={() => {
+                                                            setSelectedWarehouseId(wh.id);
+                                                            setIsWarehouseDropdownOpen(false);
+                                                        }}
+                                                        className={`w-full text-start px-4 py-2.5 text-sm hover:bg-slate-50 transition-colors flex items-center justify-between ${
+                                                            selectedWarehouseId === wh.id ? 'text-emerald-600 font-bold bg-emerald-50/40' : 'text-slate-600'
+                                                        }`}
+                                                    >
+                                                        <span>{localizedWHName}</span>
+                                                        {selectedWarehouseId === wh.id && (
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+
+                            {/* Center/End Actions */}
+                            <div className="flex items-center gap-4">
+                                {/* Language Selector */}
+                                <div className="relative">
+                                    <button
+                                        onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)}
+                                        className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-700 hover:text-slate-900 transition-all duration-200 text-xs font-bold shadow-sm"
+                                    >
+                                        <span className="text-sm">🌐</span>
+                                        <span>{languagesList.find(l => l.id === currentLang).label}</span>
+                                        <span className="text-slate-400"><DropdownIcon /></span>
+                                    </button>
+
+                                    {isLangDropdownOpen && (
+                                        <>
+                                            <div className="fixed inset-0 z-10" onClick={() => setIsLangDropdownOpen(false)}></div>
+                                            <div className="absolute end-0 mt-2 w-36 bg-white border border-slate-200 rounded-xl shadow-xl z-20 overflow-hidden py-1 transform origin-top transition-all">
+                                                {languagesList.map((lang) => (
+                                                    <button
+                                                        key={lang.id}
+                                                        onClick={() => {
+                                                            setCurrentLang(lang.id);
+                                                            setIsLangDropdownOpen(false);
+                                                        }}
+                                                        className={`w-full text-start px-4 py-2.5 text-xs hover:bg-slate-50 transition-colors flex items-center justify-between ${
+                                                            currentLang === lang.id ? 'text-emerald-600 font-bold bg-emerald-50/40' : 'text-slate-600'
+                                                        }`}
+                                                    >
+                                                        <span>{lang.label}</span>
+                                                        {currentLang === lang.id && (
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                                                        )}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+
+                                {/* Connection Strength Indicator */}
+                                <div className="hidden lg:flex items-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-semibold border border-emerald-100 shadow-sm">
+                                    <span className="text-emerald-500"><SignalIcon /></span>
+                                    <span>{t.iotConnected}</span>
+                                </div>
+
+                                {/* Notifications */}
+                                <button className="p-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-500 hover:text-slate-700 transition-all duration-200 relative shadow-sm">
+                                    <AlertBadgeIcon />
+                                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
+                                </button>
+
+                                {/* User profile menu */}
+                                <div className="flex items-center gap-3 ps-3 border-s border-slate-200">
+                                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-slate-800 to-slate-900 border border-slate-700 flex items-center justify-center text-white font-bold text-sm shadow-md">
+                                        RM
+                                    </div>
+                                    <div className="hidden md:block text-start">
+                                        <span className="text-sm font-bold text-slate-800 block -mb-0.5">Rachid Mechbal</span>
+                                        <span className="text-[11px] text-slate-500 block">{t.userRole}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </header>
+
+                        {/* Central Content Area */}
+                        <main className="flex-1 overflow-y-auto p-8">
+                            <div className="max-w-7xl mx-auto space-y-6">
+                                {/* Header section indicating current navigation location */}
+                                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 text-start">
+                                    <div>
+                                        <h1 className="text-3xl font-extrabold text-slate-900 font-display tracking-tight">
+                                            {activeTab === 'Dashboard' ? t.dashboard : 
+                                             activeTab === 'Gestion des Frigos' ? t.frigos : 
+                                             activeTab === 'Alertes' ? t.alertes : 
+                                             activeTab === 'Commandes' ? t.commandes : t.settings}
+                                        </h1>
+                                        <p className="text-sm text-slate-500 mt-1">{t.demoSubtitle}</p>
+                                    </div>
+                                    
+                                    {/* IoT Status Summary Pill */}
+                                    <div className="bg-slate-900 text-slate-200 px-5 py-3 rounded-2xl flex items-center gap-6 shadow-lg shadow-slate-900/10 border border-slate-800">
+                                        <div className="text-center border-e border-slate-800 pe-5">
+                                            <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-semibold">{t.simTemp}</span>
+                                            <span className="text-base font-bold text-emerald-400 font-display transition-all">{iotData.temperature}°C</span>
+                                        </div>
+                                        <div className="text-center border-e border-slate-800 pe-5">
+                                            <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-semibold">{t.simHum}</span>
+                                            <span className="text-base font-bold text-blue-400 font-display transition-all">{iotData.humidity}%</span>
+                                        </div>
+                                        <div className="text-center">
+                                            <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-semibold">{t.simEth}</span>
+                                            <span className="text-base font-bold text-indigo-400 font-display transition-all">{iotData.ethylene} ppm</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {activeTab === 'Dashboard' && (
+                                    /* Active Dashboard Layout */
+                                    <div className="space-y-6">
+                                        {/* 1. Three KPI Cards Grid */}
+                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                            {/* Temperature Card */}
+                                            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between group">
+                                                <div className="space-y-2 text-start">
+                                                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t.tempCardTitle}</span>
+                                                    <div className="flex items-baseline gap-1">
+                                                        <span className="text-3xl font-extrabold text-slate-900 font-display transition-all">{iotData.temperature}</span>
+                                                        <span className="text-lg font-bold text-slate-500">°C</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                        <span>{t.tempLimit} {activeWarehouseObj.maxTemp}°C</span>
+                                                    </div>
+                                                </div>
+                                                <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-500 group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
+                                                    <ThermometerIcon />
+                                                </div>
+                                            </div>
+
+                                            {/* Humidity Card */}
+                                            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between group">
+                                                <div className="space-y-2 text-start">
+                                                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t.humCardTitle}</span>
+                                                    <div className="flex items-baseline gap-1">
+                                                        <span className="text-3xl font-extrabold text-slate-900 font-display transition-all">{iotData.humidity}</span>
+                                                        <span className="text-lg font-bold text-slate-500">%</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                        <span>{t.humLimit}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-500 group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
+                                                    <DropletIcon />
+                                                </div>
+                                            </div>
+
+                                            {/* Ethylene Card */}
+                                            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between group">
+                                                <div className="space-y-2 text-start">
+                                                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t.ethCardTitle}</span>
+                                                    <div className="flex items-baseline gap-1">
+                                                        <span className="text-3xl font-extrabold text-slate-900 font-display transition-all">{iotData.ethylene}</span>
+                                                        <span className="text-sm font-bold text-slate-500">ppm</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                        <span>{t.ethLimit}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
+                                                    <AtomIcon />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* 2. AI Predictive Risk Card */}
+                                        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden p-6 md:p-8 space-y-6">
+                                            {/* IA Card Header */}
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-5">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shadow-inner">
+                                                        <SparklesIcon />
+                                                    </div>
+                                                    <div className="text-start">
+                                                        <h3 className="text-lg font-bold text-slate-900 font-display">{t.aiTitle}</h3>
+                                                        <p className="text-xs text-slate-500">{t.aiSubtitle}</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200/60 text-[11px] font-semibold text-slate-600">
+                                                    <span className="relative flex h-2 w-2">
+                                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                                    </span>
+                                                    <span>{t.aiActive}</span>
+                                                </div>
+                                            </div>
+
+                                            {/* Alert logic output box */}
+                                            {isHighRisk ? (
+                                                /* High Risk Display Block */
+                                                <div className="p-5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-4 animate-pulse">
+                                                    <div className="p-2.5 bg-rose-100 text-rose-600 rounded-xl shadow-inner mt-0.5 flex-shrink-0">
+                                                        <ShieldAlertIcon />
+                                                    </div>
+                                                    <div className="space-y-1 text-left">
+                                                        <h4 className="text-sm font-bold text-rose-800 uppercase tracking-wide">{t.riskHighTitle}</h4>
+                                                        <p className="text-sm text-rose-700 leading-relaxed font-semibold">
+                                                            {t.riskHighMsg}
+                                                        </p>
+                                                        <div className="text-xs text-rose-600 mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                                                            <span>• {t.simTemp}: {iotData.temperature}°C (&gt; {activeWarehouseObj.maxTemp}°C)</span>
+                                                            <span>• {t.simEth}: {iotData.ethylene} ppm</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                /* Optimal/Normal Risk Display Block */
+                                                <div className="p-5 bg-emerald-50/70 border border-emerald-200/60 rounded-2xl flex items-start gap-4">
+                                                    <div className="p-2.5 bg-emerald-100/80 text-emerald-600 rounded-xl shadow-inner mt-0.5 flex-shrink-0">
+                                                        <ShieldCheckIcon />
+                                                    </div>
+                                                    <div className="space-y-1 text-left">
+                                                        <h4 className="text-sm font-bold text-emerald-800 uppercase tracking-wide">{t.riskOptimalTitle}</h4>
+                                                        <p className="text-sm text-emerald-700 leading-relaxed font-semibold">
+                                                            {t.riskOptimalMsg}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Visual Progress / Risk Score Gauge */}
+                                            <div className="space-y-3 bg-slate-50/50 p-6 border border-slate-100 rounded-2xl">
+                                                <div className="flex items-center justify-between text-sm font-semibold">
+                                                    <span className="text-slate-600">{t.degradationScore}</span>
+                                                    <span className={`font-bold font-display ${isHighRisk ? 'text-rose-600' : 'text-emerald-600'}`}>
+                                                        {riskScore} %
+                                                    </span>
+                                                </div>
+                                                {/* Gauge track */}
+                                                <div className="relative h-4 bg-slate-200/80 rounded-full overflow-hidden shadow-inner">
+                                                    <div 
+                                                        className={`absolute top-0 h-full transition-all duration-1000 ease-out rounded-full ${
+                                                            isHighRisk 
+                                                                ? 'bg-gradient-to-r from-orange-400 via-rose-500 to-rose-600' 
+                                                                : 'bg-gradient-to-r from-emerald-400 to-teal-500'
+                                                        }`}
+                                                        style={{ 
+                                                            width: `${riskScore}%`,
+                                                            [isRtl ? 'right' : 'left']: 0 
+                                                        }}
+                                                    ></div>
+                                                </div>
+                                                <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">
+                                                    <span>{t.preservation}</span>
+                                                    <span>{t.midCycle}</span>
+                                                    <span>{t.loss}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {activeTab === 'Commandes' && (
+                                    /* Active Commandes Layout */
+                                    <div className="space-y-6">
+                                        <div className="text-start mb-2">
+                                            <h2 className="text-2xl font-bold text-slate-900 font-display">{t.controlPanelTitle}</h2>
+                                            <p className="text-sm text-slate-500 mt-0.5">{t.controlPanelDesc}</p>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                            
+                                            {/* 1. Actionneurs / Control Sliders Panel */}
+                                            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm flex flex-col justify-between space-y-6">
+                                                <div className="space-y-3 text-start">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-inner">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 7h-9M14 14H5M19 21h-9"/><circle cx="17" cy="14" r="3"/><circle cx="7" cy="21" r="3"/><circle cx="8" cy="7" r="3"/></svg>
+                                                        </div>
+                                                        <div>
+                                                            <h3 className="text-lg font-bold text-slate-900 font-display">{selectedWarehouseName}</h3>
+                                                            <p className="text-xs text-slate-400">{t.controlPanelDesc}</p>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    {/* Quick Ventilation Toggle Widget */}
+                                                    <div className="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-200/60 rounded-2xl mt-2">
+                                                        <div className="flex items-center gap-2.5">
+                                                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isVentilationActive ? 'bg-emerald-500 text-white animate-spin-slow' : 'bg-slate-200 text-slate-400'}`}>
+                                                                <FanIcon />
+                                                            </div>
+                                                            <div className="text-start">
+                                                                <span className="text-xs font-bold text-slate-800 block">{t.ventilationTitle}</span>
+                                                                <span className="text-[10px] text-slate-500 block">{isVentilationActive ? t.ventStatusActive : t.ventStatusInactive}</span>
+                                                            </div>
+                                                        </div>
+                                                        <button 
+                                                            onClick={() => setIsVentilationActive(!isVentilationActive)}
+                                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                                                isVentilationActive ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                                                            }`}
+                                                        >
+                                                            {isVentilationActive ? 'OFF' : 'ON'}
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {/* Action Sliders Container */}
+                                                <div className="space-y-5">
+                                                    {/* Slider A: Temperature Target */}
+                                                    <div className="space-y-2 bg-slate-50 p-4 border border-slate-200/60 rounded-2xl text-start">
+                                                        <div className="flex justify-between items-center text-xs font-bold text-slate-600">
+                                                            <span>{t.targetTempLabel}</span>
+                                                            <span className="text-rose-600 font-display text-sm">{targetTemperature} °C</span>
+                                                        </div>
+                                                        <input 
+                                                            type="range" 
+                                                            min="-5.0" 
+                                                            max="15.0" 
+                                                            step="0.1"
+                                                            value={targetTemperature}
+                                                            onChange={(e) => setTargetTemperature(parseFloat(e.target.value))}
+                                                            className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-rose-500"
+                                                        />
+                                                        <div className="flex justify-between text-[9px] font-bold text-slate-400">
+                                                            <span>-5 °C</span>
+                                                            <span>5 °C</span>
+                                                            <span>15 °C</span>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Slider B: Humidity Target */}
+                                                    <div className="space-y-2 bg-slate-50 p-4 border border-slate-200/60 rounded-2xl text-start">
+                                                        <div className="flex justify-between items-center text-xs font-bold text-slate-600">
+                                                            <span>{t.targetHumLabel}</span>
+                                                            <span className="text-blue-600 font-display text-sm">{targetHumidity} %</span>
+                                                        </div>
+                                                        <input 
+                                                            type="range" 
+                                                            min="50" 
+                                                            max="100" 
+                                                            value={targetHumidity}
+                                                            onChange={(e) => setTargetHumidity(parseInt(e.target.value))}
+                                                            className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                                                        />
+                                                        <div className="flex justify-between text-[9px] font-bold text-slate-400">
+                                                            <span>50 %</span>
+                                                            <span>75 %</span>
+                                                            <span>100 %</span>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Slider C: Stock Level */}
+                                                    <div className="space-y-2 bg-slate-50 p-4 border border-slate-200/60 rounded-2xl text-start">
+                                                        <div className="flex justify-between items-center text-xs font-bold text-slate-600">
+                                                            <span>{t.stockLevelLabel}</span>
+                                                            <span className="text-emerald-600 font-display text-sm">{stockLevel} {t.stockUnit} ({Math.round((stockLevel/500)*100)}%)</span>
+                                                        </div>
+                                                        <input 
+                                                            type="range" 
+                                                            min="0" 
+                                                            max="500" 
+                                                            value={stockLevel}
+                                                            onChange={(e) => setStockLevel(parseInt(e.target.value))}
+                                                            className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                                                        />
+                                                        <div className="flex justify-between text-[9px] font-bold text-slate-400">
+                                                            <span>0 {t.stockUnit}</span>
+                                                            <span>250 {t.stockUnit}</span>
+                                                            <span>500 {t.stockUnit}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* 2. Admin Form Panel (Create New Control Point / Warehouse) */}
+                                            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm flex flex-col justify-between space-y-6">
+                                                <div className="space-y-2 text-start">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-inner">
+                                                            <PlusIcon />
+                                                        </div>
+                                                        <div>
+                                                            <h3 className="text-lg font-bold text-slate-900 font-display">{t.createPointTitle}</h3>
+                                                            <p className="text-xs text-slate-400">{t.createPointDesc}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Creation Form */}
+                                                <form onSubmit={handleCreateWarehouse} className="space-y-4">
+                                                    {/* Name input */}
+                                                    <div className="space-y-1.5 text-start">
+                                                        <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">{t.fieldNameLabel}</label>
+                                                        <input 
+                                                            type="text" 
+                                                            required
+                                                            placeholder={t.placeholderName}
+                                                            value={newDepotName}
+                                                            onChange={(e) => setNewDepotName(e.target.value)}
+                                                            className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all shadow-sm"
+                                                        />
+                                                    </div>
+
+                                                    {/* Location input */}
+                                                    <div className="space-y-1.5 text-start">
+                                                        <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">{t.fieldLocationLabel}</label>
+                                                        <input 
+                                                            type="text" 
+                                                            required
+                                                            placeholder={t.placeholderLocation}
+                                                            value={newDepotLocation}
+                                                            onChange={(e) => setNewDepotLocation(e.target.value)}
+                                                            className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all shadow-sm"
+                                                        />
+                                                    </div>
+
+                                                    {/* Row: Sector Dropdown & Max Temp */}
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                        {/* Sector */}
+                                                        <div className="space-y-1.5 text-start">
+                                                            <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">{t.fieldSectorLabel}</label>
+                                                            <select 
+                                                                value={newDepotSector}
+                                                                onChange={(e) => setNewDepotSector(e.target.value)}
+                                                                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all bg-white shadow-sm"
+                                                            >
+                                                                <option value="Fruits & Légumes">{t.fruitsVegSector}</option>
+                                                                <option value="Produits Laitiers">{t.dairyMeatSector}</option>
+                                                                <option value="Produits Pharmaceutiques">{t.pharmaSectorOption}</option>
+                                                            </select>
+                                                        </div>
+
+                                                        {/* Critical Max Temp Slider */}
+                                                        <div className="space-y-1.5 text-start">
+                                                            <div className="flex justify-between items-center">
+                                                                <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">{t.fieldMaxTempLabel}</label>
+                                                                <span className="text-xs font-bold text-indigo-600">{newDepotMaxTemp} °C</span>
+                                                            </div>
+                                                            <input 
+                                                                type="range"
+                                                                min="1.0"
+                                                                max="8.0"
+                                                                step="0.1"
+                                                                value={newDepotMaxTemp}
+                                                                onChange={(e) => setNewDepotMaxTemp(parseFloat(e.target.value))}
+                                                                className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600 mt-3.5"
+                                                            />
+                                                            <div className="flex justify-between text-[8px] font-bold text-slate-400 mt-1">
+                                                                <span>1.0 °C</span>
+                                                                <span>4.5 °C</span>
+                                                                <span>8.0 °C</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Submit button */}
+                                                    <button
+                                                        type="submit"
+                                                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-2xl transition-all duration-300 shadow-md shadow-emerald-600/10 flex items-center justify-center gap-2 mt-4"
+                                                    >
+                                                        <PlusIcon />
+                                                        <span>{t.btnSave}</span>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {activeTab === 'Gestion des Frigos' && (
+                                    /* Active Gestion des Frigos Layout */
+                                    <div className="space-y-6">
+                                        <div className="text-start mb-2">
+                                            <h2 className="text-2xl font-bold text-slate-900 font-display">{t.fridgeListTitle}</h2>
+                                            <p className="text-sm text-slate-500 mt-0.5">{t.fridgeListDesc}</p>
+                                        </div>
+
+                                        {/* Multi-sector cooling table */}
+                                        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-start border-collapse">
+                                                    <thead>
+                                                        <tr className="bg-slate-50 border-b border-slate-200">
+                                                            <th className="px-6 py-4 text-start text-xs font-bold text-slate-400 uppercase tracking-wider">{t.colFridge}</th>
+                                                            <th className="px-6 py-4 text-start text-xs font-bold text-slate-400 uppercase tracking-wider">{t.colProducts}</th>
+                                                            <th className="px-6 py-4 text-start text-xs font-bold text-slate-400 uppercase tracking-wider">{t.colLocation}</th>
+                                                            <th className="px-6 py-4 text-start text-xs font-bold text-slate-400 uppercase tracking-wider">{t.colStatus}</th>
+                                                            <th className="px-6 py-4 text-start text-xs font-bold text-slate-400 uppercase tracking-wider">{t.colRisk}</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-slate-150">
+                                                        {warehousesList.map((wh) => {
+                                                            const localizedWHName = wh['name' + currentLang.charAt(0).toUpperCase() + currentLang.slice(1)];
+                                                            const localizedLocation = wh['location' + currentLang.charAt(0).toUpperCase() + currentLang.slice(1)];
+                                                            const localizedProducts = wh['products' + currentLang.charAt(0).toUpperCase() + currentLang.slice(1)];
+                                                            const localizedSector = wh['sector' + currentLang.charAt(0).toUpperCase() + currentLang.slice(1)];
+
+                                                            // Determine risk state dynamically for the actively selected warehouse, statically optimal for others
+                                                            const isThisActive = wh.id === selectedWarehouseId;
+                                                            const rowHighRisk = isThisActive ? isHighRisk : false;
+
+                                                            return (
+                                                                <tr key={wh.id} className={`hover:bg-slate-50/50 transition-colors ${isThisActive ? 'bg-emerald-50/15' : ''}`}>
+                                                                    <td className="px-6 py-4 whitespace-nowrap text-start">
+                                                                        <div className="flex items-center gap-3">
+                                                                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                                                                                wh.id === 'agropolis' ? 'bg-emerald-50 text-emerald-600' :
+                                                                                wh.id === 'saiss' ? 'bg-blue-50 text-blue-600' :
+                                                                                wh.id === 'chu' ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-100 text-slate-600'
+                                                                            }`}>
+                                                                                {wh.id === 'agropolis' ? (
+                                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                                                                                ) : wh.id === 'saiss' ? (
+                                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+                                                                                ) : wh.id === 'chu' ? (
+                                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M4.5 16.5c-1.5 1.26-2.5 3.19-2.5 5.5h20c0-2.31-1-4.24-2.5-5.5"/><path d="M12 2v10"/><path d="M9 12h6"/><path d="M12 2a5 5 0 0 0-5 5v5h10V7a5 5 0 0 0-5-5z"/></svg>
+                                                                                ) : (
+                                                                                    <BoxIcon />
+                                                                                )}
+                                                                            </div>
+                                                                            <div>
+                                                                                <span className="text-sm font-bold text-slate-900 block">
+                                                                                    {localizedSector} {wh.isCustom && <span className="text-[10px] text-indigo-500 font-bold bg-indigo-50 px-1.5 py-0.5 rounded">NEW</span>}
+                                                                                </span>
+                                                                                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">{localizedWHName}</span>
+                                                                            </div>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td className="px-6 py-4 whitespace-nowrap text-start">
+                                                                        <span className="text-sm text-slate-600 font-semibold">{localizedProducts}</span>
+                                                                    </td>
+                                                                    <td className="px-6 py-4 whitespace-nowrap text-start">
+                                                                        <span className="text-sm text-slate-500 font-medium">{localizedLocation}</span>
+                                                                    </td>
+                                                                    <td className="px-6 py-4 whitespace-nowrap text-start">
+                                                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100 shadow-sm">
+                                                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                                            {t.online}
+                                                                        </span>
+                                                                    </td>
+                                                                    <td className="px-6 py-4 whitespace-nowrap text-start">
+                                                                        {rowHighRisk ? (
+                                                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-100 animate-pulse">
+                                                                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                                                                {t.riskHighTitle}
+                                                                            </span>
+                                                                        ) : (
+                                                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-150">
+                                                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                                                {t.riskOptimalTitle}
+                                                                            </span>
+                                                                        )}
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {(activeTab === 'Alertes' || activeTab === 'Paramètres') && (
+                                    /* Placeholder content cards for other tabs */
+                                    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-8 min-h-[400px] flex flex-col justify-center items-center text-center transition-all duration-300">
+                                        <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-5 shadow-inner">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                                        </div>
+                                        <h3 className="text-xl font-bold text-slate-900 font-display">
+                                            {t.tabTitle} {
+                                                activeTab === 'Alertes' ? t.alertes : t.settings
+                                            }
+                                        </h3>
+                                        <p className="text-slate-500 max-w-md mt-2 text-sm">
+                                            {t.tabDesc}
+                                        </p>
+                                        <div className="mt-8 p-4 bg-slate-50 border border-slate-200 rounded-2xl max-w-lg w-full flex flex-col gap-2 text-start">
+                                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.stateIotSim}</span>
+                                            <div className="grid grid-cols-3 gap-4 mt-1">
+                                                <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs">
+                                                    <span className="text-xs text-slate-500 block">{t.simTemp}</span>
+                                                    <strong className="text-slate-800 font-display text-base block">{iotData.temperature}°C</strong>
+                                                </div>
+                                                <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs">
+                                                    <span className="text-xs text-slate-500 block">{t.simHum}</span>
+                                                    <strong className="text-slate-800 font-display text-base block">{iotData.humidity}%</strong>
+                                                </div>
+                                                <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs">
+                                                    <span className="text-xs text-slate-500 block">{t.simEth}</span>
+                                                    <strong className="text-slate-800 font-display text-base block">{iotData.ethylene} ppm</strong>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </main>
+                    </div>
+                </div>
+            );
+        }
+
+        // Render React DOM to root container
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
